@@ -1,6 +1,11 @@
 "use strict";
 
 document.addEventListener("DOMContentLoaded", () => {
+  // Keep relative paths working after the address changes to /<episode>/
+  const baseEl = document.createElement("base");
+  baseEl.href = new URL(".", window.location.href).href;
+  document.head.prepend(baseEl);
+
   const FILE_PATH = "./data/exported_data.json";
   const recommendedEl = document.getElementById("recommended-episodes");
   const contentEl = document.getElementById("content");
@@ -89,6 +94,19 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   };
 
+  // Show /12/ instead of ?ep=12, so a copied link previews the episode
+  const showShareAddress = async (epId) => {
+    try {
+      const path = `${encodeURIComponent(epId)}/`;
+      const response = await fetch(path, { method: "HEAD" });
+      if (response.ok) {
+        window.history.replaceState(null, "", new URL(path, document.baseURI));
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   const shuffleEpisodes = (all) => {
     const shuffled = all.sort(() => 0.5 - Math.random());
     return shuffled.map(formatDataForRender);
@@ -101,6 +119,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const row = jsonData.find((entry) => String(entry["מספר פרק"]) === epId);
       if (row) {
         renderEpisode(formatDataForRender(row));
+        if (epId !== "Lobby") showShareAddress(epId);
       }
 
       //Render Recommendations:
